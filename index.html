@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Meu Carnê — Controle de Despesas</title>
+<meta name="theme-color" content="#123529">
+<meta name="author" content="Nick5188">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#EEF1EC;
+    --surface:#FFFFFF;
+    --surface-2:#F7F8F5;
+    --ink:#1F2C27;
+    --ink-soft:#5B685F;
+    --teal:#1B4D3E;
+    --teal-dark:#0F2E24;
+    --teal-soft:#DCE9E2;
+    --gold:#C9962C;
+    --gold-light:#F1D9A0;
+    --brick:#B54334;
+    --brick-soft:#F5DAD3;
+    --line:#DAE1D8;
+    --radius:14px;
+    --shadow-sm:0 1px 2px rgba(15,46,36,0.06);
+    --shadow-md:0 8px 24px rgba(15,46,36,0.10);
+    --shadow-lg:0 20px 48px rgba(15,46,36,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 90% -10%, rgba(201,150,44,0.10), transparent 60%),
+      radial-gradient(1000px 500px at -10% 10%, rgba(27,77,62,0.08), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    padding:32px 20px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+  a{color:inherit;}
+
+  /* ---------- Header ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:20px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:16px;}
+  .brand h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:28px;
+    margin:0;
+    letter-spacing:-0.01em;
+  }
+  .brand p{margin:2px 0 0;color:var(--ink-soft);font-size:13.5px;}
+
+  /* 3D coin/wallet icon */
+  .icon3d{width:58px;height:58px;position:relative;flex:none;filter:drop-shadow(0 10px 14px rgba(15,46,36,0.30));}
+  .icon3d svg{display:block;width:100%;height:100%;}
+
+  .header-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .datepill{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:8px 16px;
+    font-size:13px;
+    color:var(--ink-soft);
+    box-shadow:var(--shadow-sm);
+    text-transform:capitalize;
+  }
+
+  button{font-family:inherit;cursor:pointer;}
+  .btn{
+    border:none;
+    border-radius:10px;
+    padding:11px 18px;
+    font-size:14px;
+    font-weight:600;
+    transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .btn:active{transform:translateY(1px) scale(0.98);}
+  .btn-primary{background:var(--teal);color:#fff;box-shadow:var(--shadow-sm);}
+  .btn-primary:hover{background:var(--teal-dark);box-shadow:var(--shadow-md);}
+  .btn-gold{background:var(--gold);color:#3A2B08;box-shadow:var(--shadow-sm);}
+  .btn-gold:hover{box-shadow:var(--shadow-md);filter:brightness(1.03);}
+  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink);}
+  .btn-ghost:hover{border-color:var(--teal);color:var(--teal-dark);}
+  .btn-block{width:100%;}
+  .btn-sm{padding:7px 12px;font-size:12.5px;border-radius:8px;}
+
+  /* ---------- Hero / Saldo ---------- */
+  .hero{
+    background:linear-gradient(160deg, var(--teal) 0%, var(--teal-dark) 100%);
+    color:#fff;
+    border-radius:20px;
+    padding:28px 30px;
+    box-shadow:var(--shadow-lg);
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:24px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    right:-60px;top:-60px;
+    width:220px;height:220px;
+    border-radius:50%;
+    background:radial-gradient(circle, rgba(201,150,44,0.35), transparent 70%);
+  }
+  .hero-main .eyebrow{
+    text-transform:uppercase;
+    letter-spacing:.14em;
+    font-size:11.5px;
+    color:var(--gold-light);
+    font-weight:600;
+  }
+  .hero-main .saldo-num{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(34px, 5vw, 52px);
+    margin:6px 0 4px;
+    line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  .hero-main .saldo-sub{color:rgba(255,255,255,0.75);font-size:13.5px;margin-bottom:16px;}
+  .progress-track{
+    height:10px;border-radius:999px;background:rgba(255,255,255,0.18);overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;border-radius:999px;
+    background:linear-gradient(90deg, var(--gold) 0%, var(--gold-light) 100%);
+    width:0%;
+    transition:width .6s cubic-bezier(.22,1,.36,1), background .3s ease;
+  }
+  .progress-label{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,0.75);margin-top:6px;}
+  .hero-stats{display:flex;flex-direction:column;gap:10px;justify-content:center;position:relative;z-index:1;}
+  .stat-row{
+    display:flex;justify-content:space-between;align-items:baseline;
+    background:rgba(255,255,255,0.08);
+    border:1px solid rgba(255,255,255,0.14);
+    border-radius:10px;padding:10px 14px;
+  }
+  .stat-row .label{font-size:12.5px;color:rgba(255,255,255,0.75);}
+  .stat-row .value{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14.5px;}
+  .stat-row .value.brick{color:#FFC9BA;}
+  .stat-row .value.gold{color:var(--gold-light);}
+
+  /* ---------- Panels grid ---------- */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:22px;}
+  @media (max-width:800px){ .grid{grid-template-columns:1fr;} .hero{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--surface);
+    border-radius:18px;
+    padding:22px;
+    box-shadow:var(--shadow-md);
+    border:1px solid var(--line);
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size:18px;
+    margin:0 0 4px;
+    font-weight:600;
+  }
+  .panel .hint{color:var(--ink-soft);font-size:12.5px;margin:0 0 16px;}
+
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin-bottom:6px;margin-top:14px;}
+  label:first-of-type{margin-top:0;}
+  input[type="text"], input[type="number"], input[type="date"]{
+    width:100%;
+    border:1px solid var(--line);
+    background:var(--surface-2);
+    border-radius:10px;
+    padding:11px 12px;
+    font-size:14.5px;
+    font-family:'IBM Plex Sans', sans-serif;
+    color:var(--ink);
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input:focus{
+    outline:none;
+    border-color:var(--teal);
+    box-shadow:0 0 0 3px rgba(27,77,62,0.14);
+  }
+  .field-row{display:flex;gap:12px;}
+  .field-row > div{flex:1;}
+  .form-actions{margin-top:18px;}
+
+  .notif-note{
+    display:flex;gap:10px;align-items:flex-start;
+    background:var(--teal-soft);
+    border:1px solid #C6DBCC;
+    border-radius:10px;
+    padding:10px 12px;
+    font-size:12px;
+    color:var(--teal-dark);
+    margin-top:14px;
+  }
+  .notif-note.on{background:#E9F3EC;}
+  .notif-status{font-weight:700;}
+
+  /* ---------- Chart panel ---------- */
+  .chart-wrap{position:relative;height:230px;margin:6px 0 6px;}
+  .legend{display:flex;flex-direction:column;gap:8px;margin-top:14px;max-height:170px;overflow-y:auto;padding-right:4px;}
+  .legend-item{display:flex;align-items:center;gap:10px;font-size:13px;}
+  .legend-dot{width:10px;height:10px;border-radius:3px;flex:none;}
+  .legend-name{flex:1;color:var(--ink);}
+  .legend-pct{font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);font-size:12.5px;}
+  .empty-chart{color:var(--ink-soft);font-size:13px;text-align:center;padding:60px 10px;}
+
+  /* ---------- Receipts (signature element) ---------- */
+  .receipts-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px;flex-wrap:wrap;gap:8px;}
+  .receipts-head h2{font-family:'Fraunces', serif;font-size:20px;margin:0;}
+  .receipts-head p{color:var(--ink-soft);font-size:12.5px;margin:0;}
+  .receipts-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(240px, 1fr));
+    gap:18px;
+  }
+  .receipt{
+    background:var(--surface);
+    border-radius:4px;
+    padding:16px 16px 14px;
+    position:relative;
+    box-shadow:var(--shadow-sm);
+    border:1px solid var(--line);
+    font-family:'IBM Plex Mono', monospace;
+    animation:slideIn .35s ease;
+  }
+  .receipt::before, .receipt::after{
+    content:"";
+    position:absolute;
+    width:16px;height:16px;
+    background:var(--bg);
+    border-radius:50%;
+    top:50%;transform:translateY(-50%);
+  }
+  .receipt::before{left:-9px;}
+  .receipt::after{right:-9px;}
+  .receipt .perf{
+    position:absolute;left:0;right:0;top:50%;
+    border-top:1.5px dashed var(--line);
+  }
+  .receipt.paga{opacity:0.55;}
+  .receipt.atrasada{border-color:var(--brick);}
+  .r-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-family:'IBM Plex Sans',sans-serif;}
+  .r-name{font-weight:600;font-size:14.5px;color:var(--ink);word-break:break-word;}
+  .r-del{
+    background:none;border:none;color:var(--ink-soft);font-size:16px;line-height:1;padding:2px 4px;border-radius:6px;flex:none;
+  }
+  .r-del:hover{color:var(--brick);background:var(--brick-soft);}
+  .r-value{font-size:22px;font-weight:600;color:var(--teal-dark);margin:10px 0 8px;}
+  .r-meta{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--ink-soft);}
+  .r-badge{
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:600;font-size:10.5px;
+    padding:4px 9px;border-radius:999px;
+    text-transform:uppercase;letter-spacing:.03em;
+  }
+  .badge-ok{background:var(--teal-soft);color:var(--teal-dark);}
+  .badge-hoje{background:var(--gold-light);color:#5A4108;}
+  .badge-atrasada{background:var(--brick-soft);color:var(--brick);}
+  .badge-paga{background:#E7E9E5;color:var(--ink-soft);}
+  .r-pay{
+    margin-top:12px;width:100%;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-size:12px;font-weight:600;
+    padding:8px;border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--surface-2);color:var(--ink);
+  }
+  .r-pay:hover{border-color:var(--teal);}
+  .r-pay.on{background:var(--teal);color:#fff;border-color:var(--teal);}
+
+  .empty-state{
+    text-align:center;color:var(--ink-soft);
+    padding:40px 20px;font-size:13.5px;
+    border:1.5px dashed var(--line);border-radius:14px;
+  }
+
+  @keyframes slideIn{from{opacity:0;transform:translateY(8px) scale(.98);} to{opacity:1;transform:translateY(0) scale(1);}}
+  @keyframes fadeOut{to{opacity:0;transform:scale(.9);}}
+  .removing{animation:fadeOut .25s ease forwards;}
+
+  /* ---------- Toasts ---------- */
+  #toasts{position:fixed;bottom:22px;right:22px;display:flex;flex-direction:column;gap:10px;z-index:999;}
+  .toast{
+    background:var(--teal-dark);color:#fff;
+    padding:12px 18px;border-radius:10px;
+    font-size:13.5px;box-shadow:var(--shadow-lg);
+    animation:toastIn .25s ease, toastOut .3s ease 2.7s forwards;
+    max-width:280px;
+  }
+  .toast.brick{background:var(--brick);}
+  @keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+  @keyframes toastOut{to{opacity:0;transform:translateX(20px);}}
+
+  footer{text-align:center;color:var(--ink-soft);font-size:12px;margin-top:36px;}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="icon3d">
+        <svg viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="coinTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#F1D9A0"/>
+              <stop offset="55%" stop-color="#C9962C"/>
+              <stop offset="100%" stop-color="#8F6A18"/>
+            </linearGradient>
+            <linearGradient id="coinSide" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#8F6A18"/>
+              <stop offset="100%" stop-color="#5E4610"/>
+            </linearGradient>
+            <linearGradient id="card" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#276B54"/>
+              <stop offset="100%" stop-color="#123529"/>
+            </linearGradient>
+          </defs>
+          <rect x="8" y="30" width="70" height="46" rx="8" fill="url(#card)"/>
+          <rect x="8" y="30" width="70" height="10" rx="4" fill="#3B8267" opacity="0.6"/>
+          <line x1="14" y1="58" x2="60" y2="58" stroke="#0F2E24" stroke-width="2" opacity="0.4"/>
+          <line x1="14" y1="64" x2="48" y2="64" stroke="#0F2E24" stroke-width="2" opacity="0.3"/>
+          <ellipse cx="70" cy="66" rx="22" ry="8" fill="url(#coinSide)"/>
+          <ellipse cx="70" cy="60" rx="22" ry="19" fill="url(#coinTop)" stroke="#5E4610" stroke-width="1"/>
+          <text x="70" y="66" font-family="Georgia, serif" font-size="20" font-weight="700" fill="#5E4610" text-anchor="middle">R$</text>
+        </svg>
+      </div>
+      <div>
+        <h1>Meu Carnê</h1>
+        <p>Controle de despesas, vencimentos e salário</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="datepill" id="todayPill"></span>
+      <button class="btn btn-ghost btn-sm" id="exportBtn">⬇ Exportar backup</button>
+      <button class="btn btn-ghost btn-sm" id="importBtn">⬆ Importar backup</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+      <button class="btn btn-ghost btn-sm" id="notifBtn">🔔 Ativar notificações</button>
+    </div>
+  </header>
+
+  <!-- HERO / SALDO -->
+  <section class="hero">
+    <div class="hero-main">
+      <div class="eyebrow">Saldo projetado após todas as contas</div>
+      <div class="saldo-num" id="saldoNum">R$ 0,00</div>
+      <div class="saldo-sub" id="saldoSub">Cadastre seu salário e suas contas para começar.</div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label">
+        <span id="progressPct">0% do salário comprometido</span>
+        <span id="progressValores">R$ 0,00 de R$ 0,00</span>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-row"><span class="label">Salário</span><span class="value gold" id="statSalario">R$ 0,00</span></div>
+      <div class="stat-row"><span class="label">Data do salário</span><span class="value" id="statDataSalario">—</span></div>
+      <div class="stat-row"><span class="label">Total em contas</span><span class="value" id="statTotal">R$ 0,00</span></div>
+      <div class="stat-row"><span class="label">Já pago</span><span class="value" id="statPago">R$ 0,00</span></div>
+      <div class="stat-row"><span class="label">A pagar</span><span class="value brick" id="statAPagar">R$ 0,00</span></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- FORMULÁRIOS -->
+    <div class="panel">
+      <h2>Salário</h2>
+      <p class="hint">Usado para simular o abatimento das contas.</p>
+      <div class="field-row">
+        <div>
+          <label for="salarioValor">Valor (R$)</label>
+          <input type="number" id="salarioValor" placeholder="0,00" step="0.01" min="0">
+        </div>
+        <div>
+          <label for="salarioData">Data de recebimento</label>
+          <input type="date" id="salarioData">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-gold btn-block" id="salvarSalario">Salvar salário</button>
+      </div>
+
+      <h2 style="margin-top:26px;">Nova despesa</h2>
+      <p class="hint">Nome, valor e data de vencimento da conta.</p>
+      <label for="despNome">Nome da despesa</label>
+      <input type="text" id="despNome" placeholder="Ex: Energia elétrica">
+      <div class="field-row">
+        <div>
+          <label for="despValor">Valor (R$)</label>
+          <input type="number" id="despValor" placeholder="0,00" step="0.01" min="0">
+        </div>
+        <div>
+          <label for="despVenc">Vencimento</label>
+          <input type="date" id="despVenc">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary btn-block" id="addDespesa">+ Adicionar conta</button>
+      </div>
+
+      <div class="notif-note" id="notifNote">
+        <span>ℹ️</span>
+        <span>Status das notificações: <span class="notif-status" id="notifStatus">desativadas</span>. Quando ativadas, o app mostra um aviso automaticamente às <strong>7:00</strong> do dia de vencimento de cada conta, enquanto esta página estiver aberta no navegador.</span>
+      </div>
+    </div>
+
+    <!-- GRÁFICO -->
+    <div class="panel">
+      <h2>Distribuição das contas</h2>
+      <p class="hint">Percentual de cada despesa sobre o total.</p>
+      <div class="chart-wrap">
+        <canvas id="pieChart"></canvas>
+        <div class="empty-chart" id="emptyChart">Adicione contas para ver o gráfico.</div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+
+  <!-- LISTA DE CONTAS -->
+  <section>
+    <div class="receipts-head">
+      <h2>Suas contas</h2>
+      <p id="contagemContas">0 contas cadastradas</p>
+    </div>
+    <div class="receipts-grid" id="receiptsGrid"></div>
+    <div class="empty-state" id="emptyState">Nenhuma conta cadastrada ainda. Use o formulário ao lado para adicionar a primeira.</div>
+  </section>
+
+  <footer>Seus dados ficam salvos neste navegador/dispositivo. Use "Exportar backup" para guardar uma cópia ou transferir para outro aparelho.<br>Desenvolvido por <strong>Nick5188</strong></footer>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ---------------- Estado ----------------
+const STORAGE_KEY = 'meu-carne-dados-v1';
+
+let state = {
+  salario: { valor: 0, data: null },
+  despesas: [] // {id, nome, valor, vencimento, paga, notificado}
+};
+
+function salvarLocal(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){
+    console.warn('Não foi possível salvar localmente:', e);
+  }
+}
+
+function carregarLocal(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && parsed.salario && Array.isArray(parsed.despesas)){
+        state = parsed;
+      }
+    }
+  }catch(e){
+    console.warn('Não foi possível carregar dados salvos:', e);
+  }
+}
+
+const fmtBRL = v => v.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+const fmtData = iso => {
+  if(!iso) return '—';
+  const [y,m,d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+};
+const todayISO = () => {
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+};
+
+document.getElementById('todayPill').textContent = new Date().toLocaleDateString('pt-BR', { weekday:'long', day:'2-digit', month:'long' });
+
+// ---------------- Toasts ----------------
+function toast(msg, type=''){
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' '+type : '');
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=> el.remove(), 3000);
+}
+
+// ---------------- Paleta do gráfico ----------------
+const palette = ['#1B4D3E','#C9962C','#5B8C7A','#E0B559','#123529','#D8A94A','#7FA895','#8F6A18','#3B8267','#B54334'];
+
+let chart = null;
+
+// ---------------- Cálculos ----------------
+function calcTotais(){
+  const total = state.despesas.reduce((s,d)=>s+d.valor,0);
+  const pago = state.despesas.filter(d=>d.paga).reduce((s,d)=>s+d.valor,0);
+  const aPagar = total - pago;
+  const saldo = state.salario.valor - total;
+  return { total, pago, aPagar, saldo };
+}
+
+function statusDespesa(d){
+  if(d.paga) return { label:'Paga', cls:'badge-paga' };
+  const hoje = todayISO();
+  if(d.vencimento < hoje) return { label:'Atrasada', cls:'badge-atrasada' };
+  if(d.vencimento === hoje) return { label:'Vence hoje', cls:'badge-hoje' };
+  return { label:'Em dia', cls:'badge-ok' };
+}
+
+// ---------------- Render ----------------
+function renderHero(){
+  const { total, pago, aPagar, saldo } = calcTotais();
+  document.getElementById('statSalario').textContent = fmtBRL(state.salario.valor);
+  document.getElementById('statDataSalario').textContent = state.salario.data ? fmtData(state.salario.data) : '—';
+  document.getElementById('statTotal').textContent = fmtBRL(total);
+  document.getElementById('statPago').textContent = fmtBRL(pago);
+  document.getElementById('statAPagar').textContent = fmtBRL(aPagar);
+
+  const saldoEl = document.getElementById('saldoNum');
+  saldoEl.textContent = fmtBRL(saldo);
+  saldoEl.style.color = saldo < 0 ? '#FFC9BA' : '#fff';
+
+  const sub = document.getElementById('saldoSub');
+  if(state.salario.valor === 0){
+    sub.textContent = 'Cadastre seu salário para simular o abatimento das contas.';
+  } else if(saldo < 0){
+    sub.textContent = 'Suas contas ultrapassam o valor do salário neste mês.';
+  } else {
+    sub.textContent = 'Valor que sobra depois de pagar todas as contas cadastradas.';
+  }
+
+  const pct = state.salario.valor > 0 ? Math.min(100, (total/state.salario.valor)*100) : 0;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct >= 100 ? 'linear-gradient(90deg,#B54334,#E07B63)' : 'linear-gradient(90deg, var(--gold), var(--gold-light))';
+  document.getElementById('progressPct').textContent = Math.round(pct) + '% do salário comprometido';
+  document.getElementById('progressValores').textContent = `${fmtBRL(total)} de ${fmtBRL(state.salario.valor)}`;
+}
+
+function renderChart(){
+  const wrap = document.getElementById('emptyChart');
+  const legend = document.getElementById('legend');
+  legend.innerHTML = '';
+
+  if(state.despesas.length === 0){
+    wrap.style.display = 'block';
+    if(chart){ chart.destroy(); chart = null; }
+    return;
+  }
+  wrap.style.display = 'none';
+
+  const total = state.despesas.reduce((s,d)=>s+d.valor,0) || 1;
+  const labels = state.despesas.map(d=>d.nome);
+  const data = state.despesas.map(d=>d.valor);
+  const colors = state.despesas.map((_,i)=>palette[i % palette.length]);
+
+  const ctx = document.getElementById('pieChart').getContext('2d');
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type:'doughnut',
+    data:{ labels, datasets:[{ data, backgroundColor:colors, borderColor:'#fff', borderWidth:2 }] },
+    options:{
+      maintainAspectRatio:false,
+      cutout:'62%',
+      plugins:{
+        legend:{ display:false },
+        tooltip:{ callbacks:{ label: (ctx)=> `${ctx.label}: ${fmtBRL(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } }
+      }
+    }
+  });
+
+  state.despesas.forEach((d,i)=>{
+    const pct = ((d.valor/total)*100).toFixed(1);
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<span class="legend-dot" style="background:${colors[i]}"></span><span class="legend-name">${d.nome}</span><span class="legend-pct">${pct}%</span>`;
+    legend.appendChild(item);
+  });
+}
+
+function renderReceipts(){
+  const grid = document.getElementById('receiptsGrid');
+  const empty = document.getElementById('emptyState');
+  const count = document.getElementById('contagemContas');
+  grid.innerHTML = '';
+  count.textContent = `${state.despesas.length} conta${state.despesas.length===1?'':'s'} cadastrada${state.despesas.length===1?'':'s'}`;
+
+  if(state.despesas.length === 0){
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const sorted = [...state.despesas].sort((a,b)=> a.vencimento.localeCompare(b.vencimento));
+
+  sorted.forEach(d=>{
+    const st = statusDespesa(d);
+    const card = document.createElement('div');
+    card.className = 'receipt' + (d.paga ? ' paga' : '') + (st.label==='Atrasada' ? ' atrasada' : '');
+    card.dataset.id = d.id;
+    card.innerHTML = `
+      <div class="perf"></div>
+      <div class="r-top">
+        <span class="r-name">${d.nome}</span>
+        <button class="r-del" title="Excluir" data-id="${d.id}">✕</button>
+      </div>
+      <div class="r-value">${fmtBRL(d.valor)}</div>
+      <div class="r-meta">
+        <span>Vence em ${fmtData(d.vencimento)}</span>
+        <span class="r-badge ${st.cls}">${st.label}</span>
+      </div>
+      <button class="r-pay ${d.paga?'on':''}" data-id="${d.id}">${d.paga ? '✓ Marcada como paga' : 'Marcar como paga'}</button>
+    `;
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.r-del').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const id = e.currentTarget.dataset.id;
+      const card = e.currentTarget.closest('.receipt');
+      card.classList.add('removing');
+      setTimeout(()=>{
+        state.despesas = state.despesas.filter(d=>d.id !== id);
+        renderAll();
+        toast('Conta removida.', 'brick');
+      }, 220);
+    });
+  });
+
+  grid.querySelectorAll('.r-pay').forEach(btn=>{
+    btn.addEventListener('click', e=>{
+      const id = e.currentTarget.dataset.id;
+      const d = state.despesas.find(x=>x.id===id);
+      d.paga = !d.paga;
+      renderAll();
+      toast(d.paga ? `"${d.nome}" marcada como paga.` : `"${d.nome}" voltou a pendente.`);
+    });
+  });
+}
+
+function renderAll(){
+  renderHero();
+  renderChart();
+  renderReceipts();
+  salvarLocal();
+}
+
+// ---------------- Ações ----------------
+document.getElementById('salvarSalario').addEventListener('click', ()=>{
+  const valor = parseFloat(document.getElementById('salarioValor').value);
+  const data = document.getElementById('salarioData').value;
+  if(!valor || valor <= 0){ toast('Informe um valor de salário válido.', 'brick'); return; }
+  if(!data){ toast('Informe a data do salário.', 'brick'); return; }
+  state.salario = { valor, data };
+  renderAll();
+  toast('Salário salvo com sucesso.');
+});
+
+document.getElementById('addDespesa').addEventListener('click', ()=>{
+  const nome = document.getElementById('despNome').value.trim();
+  const valor = parseFloat(document.getElementById('despValor').value);
+  const venc = document.getElementById('despVenc').value;
+  if(!nome){ toast('Informe o nome da despesa.', 'brick'); return; }
+  if(!valor || valor <= 0){ toast('Informe um valor válido.', 'brick'); return; }
+  if(!venc){ toast('Informe a data de vencimento.', 'brick'); return; }
+
+  state.despesas.push({
+    id: 'd'+Date.now()+Math.random().toString(16).slice(2),
+    nome, valor, vencimento: venc, paga:false, notificado:false
+  });
+
+  document.getElementById('despNome').value = '';
+  document.getElementById('despValor').value = '';
+  document.getElementById('despVenc').value = '';
+
+  renderAll();
+  toast(`"${nome}" adicionada.`);
+});
+
+// ---------------- Exportar / Importar backup ----------------
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dataArquivo = todayISO();
+  a.href = url;
+  a.download = `meu-carne-backup-${dataArquivo}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('Backup exportado com sucesso.');
+});
+
+document.getElementById('importBtn').addEventListener('click', ()=>{
+  document.getElementById('importFile').click();
+});
+
+document.getElementById('importFile').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(!parsed.salario || !Array.isArray(parsed.despesas)){
+        throw new Error('formato inválido');
+      }
+      state = parsed;
+      renderAll();
+      toast('Backup importado com sucesso.');
+    }catch(err){
+      toast('Arquivo inválido. Verifique o backup.', 'brick');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+});
+
+// ---------------- Notificações ----------------
+let notificacoesAtivas = false;
+
+function atualizarNotifUI(){
+  const status = document.getElementById('notifStatus');
+  const note = document.getElementById('notifNote');
+  const btn = document.getElementById('notifBtn');
+  if(notificacoesAtivas){
+    status.textContent = 'ativadas';
+    note.classList.add('on');
+    btn.textContent = '🔔 Notificações ativas';
+  } else {
+    status.textContent = 'desativadas';
+    note.classList.remove('on');
+    btn.textContent = '🔔 Ativar notificações';
+  }
+}
+
+document.getElementById('notifBtn').addEventListener('click', async ()=>{
+  if(!('Notification' in window)){
+    toast('Este navegador não suporta notificações.', 'brick');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if(perm === 'granted'){
+    notificacoesAtivas = true;
+    toast('Notificações ativadas. Você será avisado às 7:00 no dia do vencimento.');
+  } else {
+    notificacoesAtivas = false;
+    toast('Permissão de notificação negada.', 'brick');
+  }
+  atualizarNotifUI();
+});
+
+function dispararNotificacao(d){
+  if(Notification.permission === 'granted'){
+    new Notification('Conta vence hoje 📄', {
+      body: `${d.nome} — ${fmtBRL(d.valor)} vence hoje.`
+    });
+  }
+}
+
+function checarVencimentosHoje(){
+  if(!notificacoesAtivas) return;
+  const agora = new Date();
+  const hoje = todayISO();
+  // dispara dentro do minuto das 7:00
+  if(agora.getHours() === 7 && agora.getMinutes() === 0){
+    state.despesas.forEach(d=>{
+      if(!d.paga && d.vencimento === hoje && !d.notificado){
+        dispararNotificacao(d);
+        d.notificado = true;
+      }
+    });
+  }
+  // reseta a flag de notificado à meia-noite (novo dia)
+  if(agora.getHours() === 0 && agora.getMinutes() === 0){
+    state.despesas.forEach(d=> d.notificado = false);
+  }
+}
+setInterval(checarVencimentosHoje, 20000);
+
+carregarLocal();
+atualizarNotifUI();
+renderAll();
+
+// ---------------- PWA: registro do service worker ----------------
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(err=>{
+      console.warn('Falha ao registrar service worker:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
